@@ -1,0 +1,10 @@
+// The root file of the http package's http1 folder: the Arabic spellings of its modules.
+
+module chunked { ar: مجزأ };
+module common { ar: مشترك };
+module connection { ar: اتصال };
+module request_parser { ar: محلل_الطلب };
+module request_writer { ar: كاتب_الطلب };
+module response_parser { ar: محلل_الاستجابة };
+module response_writer { ar: كاتب_الاستجابة };
+module views { ar: عروض };

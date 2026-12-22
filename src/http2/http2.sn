@@ -1,0 +1,8 @@
+// The root file of the http package's http2 folder: the Arabic spellings of its modules.
+
+module client { ar: عميل };
+module common { ar: مشترك };
+module connection { ar: اتصال };
+module frame { ar: إطار };
+module hpack { ar: إتش_باك };
+module server { ar: خادم };

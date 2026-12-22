@@ -1,0 +1,23 @@
+[package]
+name = "http"
+version = "0.1.2"
+description = "HTTP/1.1 and HTTP/2 clients and servers, and WebSocket"
+license = "MIT"
+repository = "https://github.com/supax0/http"
+
+[package.names]
+ar = "ويب"
+
+[dependencies]
+async = "0.1.2"
+cancellation = "0.1.2"
+crypto = "0.1.2"
+data_encoding = "0.1.2"
+datetime = "0.1.2"
+json = "0.1.2"
+signal = "0.1.2"
+tls = "0.1.2"
+uri = "0.1.2"
+
+[lib]
+path = "src/http.sn"
