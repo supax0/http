@@ -20,7 +20,7 @@ import std.thread.thread;
 import std.time.time;
 import std.text.from_bytes;
 
-def server_address(): string { return «127.0.0.1:38571»; }
+def server_address(): string { return «127.0.0.1:18571»; }
 
 def service(_state: &int, _request: &buffered_http_request): buffered_http_response {
     let body: string = «ok»;

@@ -19,7 +19,7 @@ def service(_state: &int, _request: &buffered_http_request): buffered_http_respo
 }
 
 def serve(): int {
-    let address: string = «127.0.0.1:38523»;
+    let address: string = «127.0.0.1:18523»;
     let config: http_server_config = default_http_server_config(&address);
     let state: int = 0;
     match http_serve_async(&config, &state, service) with
@@ -48,7 +48,7 @@ def contains(haystack: &vector u8, size: uint, needle: &vector u8): bool {
 
 def fetch(): int {
     sleep_task(30000000);
-    let text: string = «127.0.0.1:38523»;
+    let text: string = «127.0.0.1:18523»;
     let addr: mutable socket_addr;
     match parse_socket_addr(&text) with
     | result.err(_) -> { return 1; }

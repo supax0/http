@@ -21,7 +21,7 @@ import std.thread.thread;
 import std.time.time;
 import std.text.from_bytes;
 
-def server_address(): string { return «127.0.0.1:38575»; }
+def server_address(): string { return «127.0.0.1:18575»; }
 
 def service(_state: &int, _request: &buffered_http_request): buffered_http_response {
     let body: string = «ok»;
@@ -223,7 +223,9 @@ def checks(): unit {
         };
     }
     pause_ms(100);
-    assert(answered());
+    // One client after another: a new connection often gets the number of one
+    // the server has just closed.
+    for _ in 0..50 { assert(answered()); };
 }
 
 def check_then_stop(outcome: arc<atomic_u32>): unit {

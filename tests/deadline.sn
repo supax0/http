@@ -43,9 +43,9 @@ def a_cancel_reaches_every_copy(): unit {
 
 @@test
 def a_token_expires_after_its_time(): unit {
-    let t: cancel_token = cancel_token_with_timeout(20);
+    let t: cancel_token = cancel_token_with_timeout(200);
     assert(!is_cancelled(&t));
-    match sleep_ns(40000000) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    match sleep_ns(400000000) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
     assert(is_cancelled(&t));
 }
 

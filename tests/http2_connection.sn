@@ -165,7 +165,7 @@ def run(server: &mutable http2_connection, client: &mutable http2_connection): u
 
 @@test
 def two_ends_of_a_connection(): unit {
-    let text: string = "127.0.0.1:38631";
+    let text: string = "127.0.0.1:18631";
     match parse_socket_addr(&text) with
     | result.err(_) -> { assert(false); }
     | result.ok(addr) -> {
