@@ -1,0 +1,70 @@
+// Cancellation tokens (cancellation.cancel) and request deadlines
+// (http.deadline): an explicit cancel reaches the copies, a deadline
+// passes after its time, a service that runs past its deadline is answered
+// 503 with "connection: close", and one that finishes in time keeps its own.
+import std.debug.assert;
+import cancellation.cancel;
+import std.time.time;
+import http.model;
+import http.deadline;
+
+struct State { delay: int }
+
+def service(state: &State, _request: &buffered_http_request): buffered_http_response {
+    if ((*state).delay > 0) { match sleep_ns((*state).delay) with | result.ok(_) -> { } | result.err(_) -> { assert(false); }; };
+    let headers: vector http_header = [];
+    let trailers: vector http_header = [];
+    let body: vector u8 = [];
+    let response: buffered_http_response = {
+        الإصدار: http_version.http_1_1(), الحالة: 200, الرؤوس: headers, الرؤوس_اللاحقة: trailers, الجسم: body
+    };
+    return response;
+}
+
+def empty_request(): buffered_http_request {
+    let headers: vector http_header = [];
+    let trailers: vector http_header = [];
+    let body: vector u8 = [];
+    let request: buffered_http_request = {
+        الطريقة: "GET", الهدف: "/", الإصدار: http_version.http_1_1(), الرؤوس: headers,
+        الرؤوس_اللاحقة: trailers, الجسم: body, العنوان_البعيد: "", السياق: http_request_context_empty()
+    };
+    return request;
+}
+
+@@test
+def a_cancel_reaches_every_copy(): unit {
+    let a: cancel_token = cancel_token_new();
+    let b: cancel_token = cancel_token_clone(&a);
+    assert(!is_cancelled(&b));
+    cancel(&a);
+    assert(is_cancelled(&b));
+}
+
+@@test
+def a_token_expires_after_its_time(): unit {
+    let t: cancel_token = cancel_token_with_timeout(20);
+    assert(!is_cancelled(&t));
+    match sleep_ns(40000000) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    assert(is_cancelled(&t));
+}
+
+@@test
+def a_late_service_is_answered_503(): unit {
+    let slow: State = { delay: 40000000 };
+    let r1: mutable buffered_http_request = empty_request();
+    let s1: buffered_http_response = serve_with_http_deadline(&slow, service, &mutable r1, 10);
+    assert(s1.الحالة == 503);
+    assert(http_request_cancelled(&r1));
+}
+
+@@test
+def a_service_in_time_keeps_its_response(): unit {
+    let fast: State = { delay: 0 };
+    let r2: mutable buffered_http_request = empty_request();
+    let s2: buffered_http_response = serve_with_http_deadline(&fast, service, &mutable r2, 5000);
+    assert(s2.الحالة == 200);
+    match http_request_remaining_ms(&r2) with
+    | option.none -> { assert(false); }
+    | option.some(left) -> { assert(left > 0); };
+}

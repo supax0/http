@@ -1,0 +1,57 @@
+// Zero-copy HTTP/1 request views (http.http1.views): the method,
+// target, headers and body are ranges of the decoder's buffer compared in
+// place (header names case-insensitively), two pipelined requests in one
+// buffer are consumed in order, the conversion to a buffered request agrees
+// with the buffered parser, and the method and common header names are
+// static texts.
+import std.debug.assert;
+import std.process.panic;
+import http.model;
+import http.limits;
+import http.http1.common;
+import http.http1.views;
+import http.http1.request_parser;
+import std.text.from_bytes;
+import std.text.compare;
+
+@@test
+def request_views_agree_with_the_parser(): unit {
+    let decoder: mutable http1_decoder = new_http1_decoder(default_http_limits());
+    let text: string = "GET /a?x=1 HTTP/1.1\r\nHost: example.com\r\nX-Token: abc \r\n\r\nPOST /b HTTP/1.1\r\nhost: h\r\nContent-Length: 3\r\n\r\nxyz";
+    let bytes: vector u8 = bytes_from_text(text);
+    http1_decoder_feed(&mutable decoder, &bytes);
+
+    let first: http1_request_view;
+    match http1_decoder_next_view(&decoder) with
+    | result.ok(option.some(r)) -> { first := r; }
+    | _ -> { panic("http1_decoder_next_view failed"); };
+    assert(byte_view_equals(&decoder.المخزن, first.الطريقة, &"GET"));
+    assert(byte_view_equals(&decoder.المخزن, first.الهدف, &"/a?x=1"));
+    match http1_request_view_header(&decoder.المخزن, &first, &"x-token") with
+    | option.some(v) -> { assert(byte_view_equals(&decoder.المخزن, v, &"abc")); }
+    | option.none -> { assert(false); };
+    let as_buffered: buffered_http_request = http1_request_from_view(&decoder.المخزن, &first);
+    assert(texts_equal(&as_buffered.الرؤوس[0].الاسم, &"host"));
+    http1_decoder_consume_view(&mutable decoder, &first);
+
+    let second: http1_request_view;
+    match http1_decoder_next_view(&decoder) with
+    | result.ok(option.some(r)) -> { second := r; }
+    | _ -> { panic("http1_decoder_next_view failed"); };
+    assert(byte_view_equals(&decoder.المخزن, second.الطريقة, &"POST"));
+    assert(byte_view_equals(&decoder.المخزن, second.الجسم, &"xyz"));
+    http1_decoder_consume_view(&mutable decoder, &second);
+    assert(http1_decoder_pending_bytes(&decoder) == 0);
+
+    // The buffered parser agrees.
+    http1_decoder_feed(&mutable decoder, &bytes);
+    match http1_decoder_next(&mutable decoder) with
+    | result.ok(option.some(parsed)) -> {
+        let request: buffered_http_request = take_parsed_http_request(parsed);
+        assert(texts_equal(&request.الطريقة, &"GET"));
+        assert(texts_equal(&request.الهدف, &"/a?x=1"));
+        assert(texts_equal(&request.الرؤوس[1].الاسم, &"x-token"));
+        assert(texts_equal(&request.الرؤوس[1].القيمة, &"abc"));
+    }
+    | _ -> { assert(false); };
+}

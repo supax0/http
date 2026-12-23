@@ -1,0 +1,48 @@
+// The router dispatches through its reference: a handler's atomic counter in
+// the router state counts every request, because the state is not copied per
+// request. The server's Date header is added once, as an IMF-fixdate (29
+// bytes), and a Date the service set is kept.
+import std.debug.assert;
+import http.model;
+import http.headers;
+import http.body;
+import http.router;
+import http.http1.request_parser;
+import http.http1.connection;
+import http.limits;
+import std.sync.atomic;
+
+public struct app_state { hits: atomic_u64 }
+
+def hit(state: &app_state, _request: &buffered_http_request, _params: &route_parameters): buffered_http_response {
+    atomic_u64_fetch_add(&(*state).hits, 1, memory_ordering.seq_cst());
+    let body: string = «ok»;
+    return text_http_response(200, &body);
+}
+
+@@test
+def the_router_shares_its_state(): unit {
+    let state: app_state = { hits: atomic_u64_new(0) };
+    let router: mutable موجه_ويب<app_state> = new_http_router(state);
+    let pattern: string = «/hit»;
+    match http_router_get(&mutable router, &pattern, hit) with
+    | result.err(_) -> { assert(false); }
+    | result.ok(_) -> { };
+    let raw: vector u8 = [71, 69, 84, 32, 47, 104, 105, 116, 32, 72, 84, 84, 80, 47, 49, 46, 49, 13, 10, 104, 111, 115, 116, 58, 32, 97, 13, 10, 13, 10];
+    let limits: حدود_ويب = حدود_ويب_افتراضية();
+    match parse_http1_request(&raw, &limits) with
+    | result.err(_) -> { assert(false); }
+    | result.ok(parsed) -> {
+        let r1: mutable buffered_http_response = http_router_dispatch(&router, &parsed.الطلب);
+        let r2: buffered_http_response = http_router_dispatch(&router, &parsed.الطلب);
+        assert(r1.الحالة == 200);
+        assert(r2.الحالة == 200);
+        assert(atomic_u64_load(&router.الحالة.hits, memory_ordering.seq_cst()) == 2);
+        add_server_date_header(&mutable r1);
+        add_server_date_header(&mutable r1);
+        let date: string = «date»;
+        let dates: vector string = http_header_values(&r1.الرؤوس, &date);
+        assert((length(dates) as uint) == 1);
+        assert((length(dates[0]) as uint) == 29);
+    };
+}

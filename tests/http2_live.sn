@@ -1,0 +1,146 @@
+// The HTTP/2 client against the HTTP/2 server over loopback: three requests
+// at once on one connection (one with a body of 70 000 bytes, one with an
+// answer of 100 000), then one more, with prior knowledge and over TLS.
+import std.debug.assert;
+import std.env.environment;
+from std.fs.path import join;
+import std.fs.read_file;
+import std.net.socket_address;
+import std.net.socket_names;
+import std.net.tcp;
+import std.process.panic;
+import std.text.from_bytes;
+import std.text.number;
+from std.thread.thread import spawn_value, join_value, value_join_handle;
+import http.body;
+import http.http2.client;
+import http.limits;
+import http.model;
+import http.server;
+import http.transport;
+import tls.config;
+
+// The bytes of a file in tests/fixtures.
+def fixture(name: string): vector u8 {
+    let base: mutable string = ".";
+    match get_environment_variable(&"SUPAX_MANIFEST_DIR") with | result.ok(option.some(folder)) -> { base := folder; } | _ -> { };
+    match read_bytes(&join(&join(&base, &"tests/fixtures"), &name)) with
+    | result.ok(bytes) -> { return bytes; }
+    | result.err(_) -> { panic("a fixture is missing"); };
+}
+
+// A listener on a free port and its address.
+def listener_on_a_free_port(): tcp_listener {
+    match parse_socket_addr(&"127.0.0.1:0") with
+    | result.err(_) -> { panic("no address"); }
+    | result.ok(any_port) -> {
+        match tcp_bind(&any_port, 4) with
+        | result.err(_) -> { panic("no listener"); }
+        | result.ok(listener) -> { return listener; };
+    };
+}
+
+def address_of(listener: &tcp_listener): socket_addr {
+    match tcp_listener_local_addr(listener) with
+    | result.err(_) -> { panic("no address"); }
+    | result.ok(address) -> { return address; };
+}
+
+def handle(_state: &int, request: &buffered_http_request): buffered_http_response {
+    let out: mutable vector u8 = [];
+    match (*request).الإصدار with
+    | http_version.http_2 -> { append_text_bytes(&mutable out, "h2 "); }
+    | _ -> { append_text_bytes(&mutable out, "h1 "); };
+    append_text_bytes(&mutable out, copy_text(&(*request).الطريقة));
+    append_text_bytes(&mutable out, " ");
+    append_text_bytes(&mutable out, copy_text(&(*request).الهدف));
+    append_text_bytes(&mutable out, " ");
+    append_text_bytes(&mutable out, uint_to_text(length((*request).الجسم) as uint));
+    append(out, 10);
+    if ((*request).الهدف == "/big") {
+        for i in 0..100000 { append(out, (97 + i % 26) as u8); };
+        append(out, 10);
+    };
+    return bytes_http_response(200, out, &"text/plain");
+}
+
+// Serves one connection: 0, or -1.
+def serve_one(listener: tcp_listener, secure: bool): int {
+    match tcp_accept(&listener) with
+    | result.err(_) -> { return -1; }
+    | result.ok(stream) -> {
+        let limits: http_limits = default_http_limits();
+        let state: int = 0;
+        if (secure) {
+            let config: mutable tls_server_config = tls_server_config_new(tls_server_identity_pkcs12(fixture("server_ec.p12"), &"sultanc-test"));
+            let protocols: vector string = ["h2", "http/1.1"];
+            tls_server_config_set_protocols(&mutable config, &protocols);
+            match serve_https_connection(stream, &config, &limits, &state, handle) with | result.ok(_) -> { return 0; } | result.err(_) -> { return -1; };
+        };
+        match serve_http_connection(http_transport.tcp(stream), &limits, &state, handle) with | result.ok(_) -> { return 0; } | result.err(_) -> { return -1; };
+    };
+}
+
+def request(method: string, path: string, body: vector u8): buffered_http_request {
+    let headers: vector http_header = [];
+    let trailers: vector http_header = [];
+    let made: buffered_http_request = { الطريقة: method, الهدف: path, الإصدار: http_version.http_2(), الرؤوس: headers, الرؤوس_اللاحقة: trailers, الجسم: body, العنوان_البعيد: "", السياق: http_request_context_empty() };
+    return made;
+}
+
+def starts_with(body: &vector u8, prefix: string): bool {
+    let text: vector u8 = bytes_from_text(prefix);
+    if (length(*body) < length(text)) { return false; };
+    for i in 0..length(text) { if ((*body)[i as uint] != text[i as uint]) { return false; }; };
+    return true;
+}
+
+def four_requests(secure: bool): unit {
+    let listener: tcp_listener = listener_on_a_free_port();
+    let port: uint = socket_addr_port(&address_of(&listener)) as uint;
+    let url: mutable vector u8 = bytes_from_text("http://127.0.0.1:");
+    if (secure) { url := bytes_from_text("https://127.0.0.1:"); };
+    append_text_bytes(&mutable url, uint_to_text(port));
+    match spawn_value(fn(): int -> serve_one(listener, secure)) with
+    | result.err(_) -> { panic("no thread"); }
+    | result.ok(started) -> {
+        let running: mutable value_join_handle<int> = started;
+        let config: mutable tls_client_config = tls_client_config_without_server_name();
+        if (secure) {
+            tls_client_config_add_trust_root(&mutable config, tls_certificate_der(fixture("root.der")));
+            tls_client_config_set_server_name(&mutable config, &"localhost");
+        };
+        match http2_connect_with_tls(&from_bytes(&url), option.some(config)) with
+        | result.err(_) -> { panic("no connection"); }
+        | result.ok(opened) -> {
+            let connection: mutable http2_client_connection = opened;
+            let body: mutable vector u8 = [];
+            for i in 0..70000 { append(body, (i % 251) as u8); };
+            let requests: vector buffered_http_request = [request("GET", "/a", []), request("GET", "/big", []), request("POST", "/p", body)];
+            match http2_send_requests(&mutable connection, &requests) with
+            | result.err(_) -> { panic("no answers"); }
+            | result.ok(answers) -> {
+                assert(length(answers) == 3);
+                assert(answers[0].الحالة == 200 && answers[0].الجسم == bytes_from_text("h2 GET /a 0\n"));
+                assert(starts_with(&answers[1].الجسم, "h2 GET /big 0\nabc") && length(answers[1].الجسم) == 100015);
+                assert(answers[2].الجسم == bytes_from_text("h2 POST /p 70000\n"));
+            };
+            let again: vector buffered_http_request = [request("GET", "/again", [])];
+            match http2_send_requests(&mutable connection, &again) with
+            | result.err(_) -> { panic("no answers"); }
+            | result.ok(answers) -> { assert(answers[0].الجسم == bytes_from_text("h2 GET /again 0\n")); };
+            match http2_close_client(connection) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+        };
+        match join_value(&mutable running) with | option.some(status) -> { assert(status == 0); } | option.none -> { assert(false); };
+    };
+}
+
+@@test
+def four_requests_with_prior_knowledge(): unit {
+    four_requests(false);
+}
+
+@@test
+def four_requests_over_tls(): unit {
+    four_requests(true);
+}

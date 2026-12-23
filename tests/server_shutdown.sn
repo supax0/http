@@ -1,0 +1,40 @@
+// Graceful shutdown (http.shutdown): a thread requests it after 300 ms,
+// and the sequential server and then the evented server stop accepting and
+// return successfully.
+import std.debug.assert;
+import http.server;
+import http.shutdown;
+import http.model;
+import http.body;
+import std.sync.arc;
+import std.thread.thread;
+import std.time.time;
+
+def service(_state: &int, _request: &buffered_http_request): buffered_http_response {
+    let body: string = «ok»;
+    return text_http_response(200, &body);
+}
+
+def stop_soon(): unit {
+    match sleep_ns(300000000) with | result.ok(_) -> { } | result.err(_) -> { assert(false); };
+    request_http_shutdown();
+}
+
+@@test
+def servers_stop_when_asked(): unit {
+    assert(!http_shutdown_requested());
+    match spawn(fn(): unit -> stop_soon()) with
+    | result.err(_) -> { assert(false); }
+    | result.ok(_) -> { };
+    let address: string = «127.0.0.1:0»;
+    let config: http_server_config = default_http_server_config(&address);
+    let state: int = 0;
+    match run_http_server(&config, &state, service) with
+    | result.err(_) -> { assert(false); }
+    | result.ok(_) -> { };
+    let shared: مشترك<int> = أنشئ_مشترك(0);
+    match run_http_server_evented(&config, shared, service, 2) with
+    | result.err(_) -> { assert(false); }
+    | result.ok(_) -> { };
+    assert(http_shutdown_requested());
+}

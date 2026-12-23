@@ -1,0 +1,123 @@
+// What the server answers to a request it cannot read: the status codes of
+// RFC 9110 section 15 (400, 413, 431, 505) in a complete HTTP/1.1 answer
+// that closes the connection.
+import std.debug.assert;
+import std.debug.location;
+import std.net.socket_address;
+import std.net.socket_names;
+import std.net.tcp;
+import std.process.panic;
+import std.text.from_bytes;
+from std.thread.thread import spawn_value, join_value, value_join_handle;
+import http.body;
+import http.limits;
+import http.model;
+import http.server;
+import http.transport;
+
+// A listener on a free port and its address.
+def listener_on_a_free_port(): tcp_listener {
+    match parse_socket_addr(&"127.0.0.1:0") with
+    | result.err(_) -> { panic("no address"); }
+    | result.ok(any_port) -> {
+        match tcp_bind(&any_port, 4) with
+        | result.err(_) -> { panic("no listener"); }
+        | result.ok(listener) -> { return listener; };
+    };
+}
+
+def address_of(listener: &tcp_listener): socket_addr {
+    match tcp_listener_local_addr(listener) with
+    | result.err(_) -> { panic("no address"); }
+    | result.ok(address) -> { return address; };
+}
+
+def handle(_state: &int, _request: &buffered_http_request): buffered_http_response {
+    return text_http_response(200, &"ok");
+}
+
+def serve_one(listener: tcp_listener): int {
+    match tcp_accept(&listener) with
+    | result.err(_) -> { return -1; }
+    | result.ok(stream) -> {
+        let limits: http_limits = default_http_limits();
+        let state: int = 0;
+        match serve_http_connection(http_transport.tcp(stream), &limits, &state, handle) with | result.ok(_) -> { return 0; } | result.err(_) -> { return 1; };
+    };
+}
+
+// All the server sends in answer to these bytes.
+def answer_to(sent: string): string {
+    let listener: tcp_listener = listener_on_a_free_port();
+    let address: socket_addr = address_of(&listener);
+    let out: mutable vector u8 = [];
+    match spawn_value(fn(): int -> serve_one(listener)) with
+    | result.err(_) -> { panic("no thread"); }
+    | result.ok(started) -> {
+        let running: mutable value_join_handle<int> = started;
+        match tcp_connect(&address) with
+        | result.err(_) -> { panic("no connection"); }
+        | result.ok(stream) -> {
+            let bytes: vector u8 = bytes_from_text(sent);
+            match tcp_write(&stream, &bytes, 0, length(bytes)) with | result.ok(count) -> { assert(count == length(bytes)); } | result.err(_) -> { assert(false); };
+            let buffer: mutable vector u8 = [];
+            for _ in 0..4096 { append(buffer, 0); };
+            let open: mutable bool = true;
+            while (open) {
+                match tcp_read(&stream, &mutable buffer, 0, 4096) with
+                | result.err(_) -> { open := false; }
+                | result.ok(count) -> {
+                    if (count == 0) { open := false; };
+                    for i in 0..count { append(out, buffer[i as uint]); };
+                };
+            }
+            match tcp_stream_close(stream) with | result.ok(_) -> { } | result.err(_) -> { };
+        };
+        match join_value(&mutable running) with | option.some(_) -> { } | option.none -> { assert(false); };
+    };
+    return from_bytes(&out);
+}
+
+@@track_caller
+def refused(sent: string, status_line: string, _place: source_location): unit {
+    let answer: vector u8 = bytes_from_text(answer_to(sent));
+    let line: mutable vector u8 = [];
+    let i: mutable uint = 0;
+    while (i < (length(answer) as uint) && answer[i] != 13) { append(line, answer[i]); i := i + 1; }
+    assert(from_bytes(&line) == status_line);
+    // The body ends the answer, with a real line break.
+    let body: vector u8 = bytes_from_text("\r\n\r\nBad HTTP request\n");
+    assert(length(answer) > length(body));
+    for k in 0..length(body) { assert(answer[(length(answer) - length(body) + k) as uint] == body[k as uint]); };
+}
+
+@@test
+def a_request_that_cannot_be_read(): unit {
+    // RFC 9112 section 3: a request line has a method, a target and a version.
+    refused("GET /\r\n\r\n", "HTTP/1.1 400 Bad Request");
+    refused("G@T / HTTP/1.1\r\nHost: a\r\n\r\n", "HTTP/1.1 400 Bad Request");
+    // Section 3.2: a request without Host.
+    refused("GET / HTTP/1.1\r\n\r\n", "HTTP/1.1 400 Bad Request");
+    // Section 5.1: no space before the colon.
+    refused("GET / HTTP/1.1\r\nHost : a\r\n\r\n", "HTTP/1.1 400 Bad Request");
+    // Section 6.3: two lengths that differ.
+    refused("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\nContent-Length: 2\r\n\r\nab", "HTTP/1.1 400 Bad Request");
+}
+
+@@test
+def a_version_that_is_not_known(): unit {
+    refused("GET / HTTP/3.0\r\nHost: a\r\n\r\n", "HTTP/1.1 505 HTTP Version Not Supported");
+}
+
+@@test
+def a_body_over_the_limit(): unit {
+    refused("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 999999999999\r\n\r\n", "HTTP/1.1 413 Content Too Large");
+}
+
+@@test
+def a_good_request_is_answered(): unit {
+    let answer: vector u8 = bytes_from_text(answer_to("GET / HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n"));
+    let start: vector u8 = bytes_from_text("HTTP/1.1 200 OK\r\n");
+    for i in 0..length(start) { assert(answer[i as uint] == start[i as uint]); };
+    assert(answer[(length(answer) - 2) as uint] == 0x6F && answer[(length(answer) - 1) as uint] == 0x6B);
+}
