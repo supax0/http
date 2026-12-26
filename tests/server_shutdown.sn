@@ -1,14 +1,14 @@
 // Graceful shutdown (http.shutdown): a thread requests it after 300 ms,
 // and the sequential server and then the evented server stop accepting and
 // return successfully.
-import std.debug.assert;
+import std.panicking;
 import http.server;
 import http.shutdown;
 import http.model;
 import http.body;
-import std.sync.arc;
-import std.thread.thread;
-import std.time.time;
+import std.sync;
+import std.thread.functions;
+import std.time;
 
 def service(_state: &int, _request: &buffered_http_request): buffered_http_response {
     let body: string = «ok»;

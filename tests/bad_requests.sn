@@ -1,14 +1,15 @@
 // What the server answers to a request it cannot read: the status codes of
 // RFC 9110 section 15 (400, 413, 431, 505) in a complete HTTP/1.1 answer
 // that closes the connection.
-import std.debug.assert;
-import std.debug.location;
-import std.net.socket_address;
+import std.panicking;
+import std.panic.location;
+import std.net.socket_addr;
+import std.net.parser;
 import std.net.socket_names;
 import std.net.tcp;
-import std.process.panic;
-import std.text.from_bytes;
-from std.thread.thread import spawn_value, join_value, value_join_handle;
+import std.string.from_bytes;
+from std.thread.functions import spawn_value;
+from std.thread.join_handle import join_value, value_join_handle;
 import http.body;
 import http.limits;
 import http.model;

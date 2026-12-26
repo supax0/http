@@ -10,7 +10,7 @@
 // UTF-8, and lets control frames through between fragments (section 5.4).
 // مفتاح_قبول_مقبس_ويب computes Sec-WebSocket-Accept (section 4.2.2).
 استورد المكتبة.نصوص.من_بايتات;
-استورد المكتبة.ترميز.يوتيف8;
+استورد المكتبة.شرائح_نصية.تحقق;
 استورد ترميز_البيانات.قاعدة64;
 استورد تشفير.شا1;
 

@@ -14,7 +14,7 @@
 // request after their next connection; a keep-alive connection that is idle
 // in a sequential server ends when its client sends or closes.
 استورد إشارات;
-استورد المكتبة.خيوط.خيط;
+استورد المكتبة.خيوط.دوال;
 استورد ويب.نموذج;
 استورد ويب.ترويسات;
 

@@ -5,20 +5,19 @@
 // the idle timeout; with max_connections open, one more is answered 503 at
 // once, and once the open ones expire a request is answered again. A client
 // thread checks it all, then requests the shutdown.
-import std.debug.assert;
-import std.process.panic;
+import std.panicking;
 import http.server;
 import http.shutdown;
 import http.model;
 import http.body;
-import std.net.socket_address;
+import std.net.parser;
 import std.net.options;
 import std.net.tcp;
-import std.sync.arc;
+import std.sync;
 import std.sync.atomic;
-import std.thread.thread;
-import std.time.time;
-import std.text.from_bytes;
+import std.thread.functions;
+import std.time;
+import std.string.from_bytes;
 
 def server_address(): string { return «127.0.0.1:18571»; }
 

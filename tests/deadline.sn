@@ -2,9 +2,9 @@
 // (http.deadline): an explicit cancel reaches the copies, a deadline
 // passes after its time, a service that runs past its deadline is answered
 // 503 with "connection: close", and one that finishes in time keeps its own.
-import std.debug.assert;
+import std.panicking;
 import cancellation.cancel;
-import std.time.time;
+import std.time;
 import http.model;
 import http.deadline;
 

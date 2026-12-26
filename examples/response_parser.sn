@@ -1,5 +1,5 @@
 // HTTP request-target query: response_parser.
-import std.io.println;
+import std.io.stdio.println;
 import http.query;
 
 def main(): int {

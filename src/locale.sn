@@ -1,7 +1,7 @@
 // The reader's languages of a request, from its Accept-Language header
-// (std.text.language), for messages; none (the catalog's default)
+// (std.env.language), for messages; none (the catalog's default)
 // without one.
-استورد المكتبة.نصوص.لغة;
+استورد المكتبة.بيئة.لغة;
 استورد ويب.نموذج;
 استورد ويب.ترويسات;
 

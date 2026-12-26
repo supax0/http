@@ -84,7 +84,7 @@ supax add http
 
 ## الاعتماديات
 
-تثبت تلقائيا: [async](https://github.com/supax0/async)، [cancellation](https://github.com/supax0/cancellation)، [crypto](https://github.com/supax0/crypto)، [data_encoding](https://github.com/supax0/data_encoding)، [datetime](https://github.com/supax0/datetime)، [json](https://github.com/supax0/json)، [signal](https://github.com/supax0/signal)، [tls](https://github.com/supax0/tls)، [uri](https://github.com/supax0/uri)
+تثبت تلقائيا: [async](https://github.com/supax0/async)، [cancellation](https://github.com/supax0/cancellation)، [crypto](https://github.com/supax0/crypto)، [data_encoding](https://github.com/supax0/data_encoding)، [datetime](https://github.com/supax0/datetime)، [json](https://github.com/supax0/json)، [poll](https://github.com/supax0/poll)، [signal](https://github.com/supax0/signal)، [tls](https://github.com/supax0/tls)، [uri](https://github.com/supax0/uri)
 
 ## الترخيص
 

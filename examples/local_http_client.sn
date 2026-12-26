@@ -1,5 +1,5 @@
 // Check HTTP header names: local_http_client.
-import std.io.println;
+import std.io.stdio.println;
 import http.headers;
 
 def main(): int {

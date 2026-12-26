@@ -5,14 +5,14 @@
 // an absolute-form target routes by its path, a path that matches only other
 // methods is 405 with every such method in "allow" (in registration order),
 // and an unknown path is 404. A route registered twice is refused.
-import std.debug.assert;
+import std.panicking;
 import http.model;
 import http.headers;
 import http.body;
 import http.router;
-import std.text.transform;
-import std.text.from_bytes;
-import std.text.compare;
+import std.slice.join;
+import std.string.from_bytes;
+import std.str.traits;
 
 def reply(tag: string, params: &route_parameters): buffered_http_response {
     let parts: mutable vector string = [tag];

@@ -3,17 +3,12 @@
 // streams (a GET and a POST with a body), header blocks through HPACK, a
 // 20 000-byte response sent through an 8 KiB stream window that only grows
 // with WINDOW_UPDATE, PING and its ACK, RST_STREAM, then GOAWAY.
-import std.debug.assert;
-from std.net import
-    parse_socket_addr,
-    tcp_bind_with_options,
-    tcp_connect,
-    tcp_accept,
-    tcp_listener_close,
-    socket_option,
-    reuse_address;
-import std.io.writer;
-import std.text.from_bytes;
+import std.panicking;
+from std.net.parser import parse_socket_addr;
+from std.net.tcp import tcp_bind_with_options, tcp_connect, tcp_accept, tcp_listener_close;
+from std.net.options import socket_option, reuse_address;
+import std.io.write;
+import std.string.from_bytes;
 import http.model;
 import http.transport;
 import http.http2.frame;

@@ -11,15 +11,15 @@
 // partial frame. Message assembly joins fragments around a ping and refuses
 // a stray continuation, an interleaved data frame and text that is not
 // UTF-8. Close payloads parse and the close code rules hold.
-import std.debug.assert;
+import std.panicking;
 import http.model;
 import http.headers;
 import http.websocket;
 import http.websocket_frame;
 import data_encoding.hex;
-import std.text.compare;
-import std.text.from_bytes;
-import std.io.print;
+import std.str.traits;
+import std.string.from_bytes;
+import std.io.stdio.print;
 
 def request(method: string, names: vector string, values: vector string): buffered_http_request {
     let headers: mutable vector http_header = [];

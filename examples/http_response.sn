@@ -1,7 +1,7 @@
 // Parsing an HTTP/1.1 response from raw bytes, without a network.
-import std.io.println;
-import std.text.number;
-import std.text.from_bytes;
+import std.io.stdio.println;
+import std.string.number;
+import std.string.from_bytes;
 import http.client;
 import http.headers;
 

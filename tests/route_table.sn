@@ -3,9 +3,9 @@
 // literal segment, a parameter and its capture, literal over parameter,
 // backtracking to the parameter, a rest capture, a miss, and the length of a
 // serialized fixed response.
-import std.debug.assert;
+import std.panicking;
 import http.route_table;
-import std.meta.reflect;
+import std.mem.type_info;
 
 def check(): bool {
     let table: vector int = build_route_table(["/", "/users/{id}", "/users/me", "/users/{id}/posts", "/files/{*path}"]);

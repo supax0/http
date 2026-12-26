@@ -1,9 +1,10 @@
 استورد المكتبة.نصوص.من_بايتات;
-استورد المكتبة.نصوص.مقارنة;
-استورد المكتبة.دخ.كاتب;
+استورد المكتبة.شرائح_نصية.سمات;
+استورد المكتبة.دخ.كتابة;
 استورد المكتبة.شبكة.خيارات;
 استورد المكتبة.شبكة.عنوان_مقبس;
-استورد المكتبة.شبكة.آيبي;
+استورد المكتبة.شبكة.محلل;
+استورد المكتبة.شبكة.عنوان_آيبي;
 استورد المكتبة.شبكة.تي_سي_بي;
 استورد ويب.نموذج;
 استورد ويب.ترويسات;
@@ -13,20 +14,21 @@
 استورد ويب.ويب1.كاتب_الاستجابة;
 استورد ويب.ويب1.اتصال;
 استورد ويب.ويب1.مشترك;
-استورد المكتبة.نظام_التشغيل.أخطاء;
-استورد المكتبة.نظام_التشغيل.ترجمة_الأخطاء;
-استورد المكتبة.وقت.الوقت;
+استورد المكتبة.دخ.أخطاء;
+استورد المكتبة.نظام.دخ.أخطاء;
+استورد المكتبة.وقت;
 استورد تي_إل_إس.إعداد;
 استورد تي_إل_إس.مجرى;
 استورد ويب.ناقل;
 استورد ويب.ويب2.إطار;
 استورد ويب.ويب2.اتصال;
 استورد ويب.ويب2.خادم;
-استورد المكتبة.نظام_التشغيل.استطلاع;
-استورد المكتبة.مزامنة.مشترك;
-استورد المكتبة.مزامنة.قفل;
+استورد استطلاع.مستطلع;
+استورد المكتبة.مزامنة;
+استورد المكتبة.مزامنة.بلا_تسميم.قفل;
 استورد المكتبة.مزامنة.ذري;
-استورد المكتبة.خيوط.خيط;
+استورد المكتبة.خيوط.مقبض_انضمام;
+استورد المكتبة.خيوط.دوال;
 استورد ويب.إيقاف;
 استورد ويب.تسليم;
 استورد ويب.مهلة;
@@ -1197,7 +1199,7 @@
 // server) keep a thread per client, so an idle or slow client holds a whole
 // thread, and the async one runs every handler on one thread. This server
 // instead keeps every connection non-blocking in one readiness poller
-// (std.os.poll: epoll, kqueue):
+// (poll.poller: epoll, kqueue):
 //
 // - N worker threads (default: the available parallelism) all wait on the
 //   one poller. Every descriptor is armed one-shot, so an event hands its
@@ -1226,7 +1228,7 @@
 //   connection over it is answered 503 and closed when it is accepted.
 //
 // Targets without a poller run the sequential شغل_خادم_ويب instead; on
-// Windows the poller is WSAPoll over std.os.poll's own registration table.
+// Windows the poller is WSAPoll over poll.poller's own registration table.
 
 بنية اتصال_حدثي_ويب {
     التدفق: تدفق_تي_سي_بي،
@@ -1289,7 +1291,7 @@
     طالما (ف < (الطول(*البايتات) مثل طبيعي)) { ألحق(*الهدف، (*البايتات)[ف]); ف := ف + 1; }
 }
 
-// The table under its lock (std.sync.mutex's raw lock, as Condvar uses it).
+// The table under its lock (std.sync.nonpoison.mutex's raw lock, as Condvar uses it).
 عرف أدخل_اتصالا_حدثيا(الجدول: &قفل<جدول_اتصالات_ويب>، الاتصال: اتصال_حدثي_ويب): طبيعي {
     ليكن الخانة_الجديدة: متغير اختياري اتصال_حدثي_ويب = اختياري.موجود(الاتصال);
     اقفل_خام(الجدول);

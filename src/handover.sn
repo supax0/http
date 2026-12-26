@@ -11,8 +11,8 @@
 // read past the request; the connection is its own from then on (it closes
 // it). Without a callback, a 101 or CONNECT answer closes the connection
 // and a chunked empty body is sent as an empty body.
-استورد المكتبة.نصوص.مقارنة;
-استورد المكتبة.دخ.كاتب;
+استورد المكتبة.شرائح_نصية.سمات;
+استورد المكتبة.دخ.كتابة;
 استورد ويب.نموذج;
 استورد ويب.ترويسات;
 استورد ويب.ناقل;

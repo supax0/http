@@ -2,7 +2,7 @@
 // the router state counts every request, because the state is not copied per
 // request. The server's Date header is added once, as an IMF-fixdate (29
 // bytes), and a Date the service set is kept.
-import std.debug.assert;
+import std.panicking;
 import http.model;
 import http.headers;
 import http.body;

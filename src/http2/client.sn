@@ -5,8 +5,9 @@
 // streams on one connection, within the peer's SETTINGS_MAX_CONCURRENT_STREAMS
 // and both flow-control windows.
 
-استورد المكتبة.دخ.كاتب;
+استورد المكتبة.دخ.كتابة;
 استورد المكتبة.نصوص.من_بايتات;
+استورد المكتبة.أعداد;
 استورد المكتبة.نصوص.أعداد;
 استورد ويب.نموذج;
 استورد ويب.عميل;

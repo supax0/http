@@ -6,7 +6,7 @@
 // query, an upstream request), and stops. A request is also cancelled once a
 // graceful shutdown's grace period is over.
 استورد المكتبة.نصوص.من_بايتات;
-استورد المكتبة.وقت.الوقت;
+استورد المكتبة.وقت;
 استورد إلغاء.إلغاء;
 استورد ويب.نموذج;
 استورد ويب.ترويسات;

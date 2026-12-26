@@ -4,7 +4,7 @@
 // for byte; malformed blocks (index 0 or past the table, a late or too
 // large size update, bad Huffman padding, an oversized integer, truncation)
 // and a header list over the limit are refused. Also the frame header layout.
-import std.debug.assert;
+import std.panicking;
 import data_encoding.hex;
 import http.model;
 import http.http2.hpack;

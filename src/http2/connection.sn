@@ -13,7 +13,7 @@
 // Violations end the connection with GOAWAY or the stream with RST_STREAM,
 // with the error codes of RFC 9113 5.4.
 
-استورد المكتبة.دخ.كاتب;
+استورد المكتبة.دخ.كتابة;
 استورد ويب.نموذج;
 استورد ويب.ناقل;
 استورد ويب.ويب2.إطار;

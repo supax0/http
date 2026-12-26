@@ -8,7 +8,7 @@
 // Also the range helpers the buffered parser (request_parser.sn) uses: block
 // copies (ألحق_من) and static texts for common methods and header names,
 // which cost no allocation.
-استورد المكتبة.حروف.أسكي;
+استورد المكتبة.أعداد.أسكي;
 استورد ويب.نموذج;
 استورد ويب.ترويسات;
 استورد ويب.حدود;

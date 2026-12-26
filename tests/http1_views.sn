@@ -4,15 +4,14 @@
 // buffer are consumed in order, the conversion to a buffered request agrees
 // with the buffered parser, and the method and common header names are
 // static texts.
-import std.debug.assert;
-import std.process.panic;
+import std.panicking;
 import http.model;
 import http.limits;
 import http.http1.common;
 import http.http1.views;
 import http.http1.request_parser;
-import std.text.from_bytes;
-import std.text.compare;
+import std.string.from_bytes;
+import std.str.traits;
 
 @@test
 def request_views_agree_with_the_parser(): unit {
